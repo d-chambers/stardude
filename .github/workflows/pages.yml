@@ -1,4 +1,4 @@
-# Builds the browser version and publishes it on GitHub Pages.
+# Builds the browser versions and publishes them on GitHub Pages: this branch's at the top, the megamod branch's under hd/.
 name: Pages
 on:
   push:
@@ -19,11 +19,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: megamod
+          path: megamod/engine
+      - uses: actions/checkout@v7
+        with:
+          repository: JHGuitarFreak/UQM-MegaMod-Content
+          ref: 0.8.5
+          path: megamod/content
       - uses: emscripten-core/setup-emsdk@v16
         with:
           version: 7.0.5
       - run: make -j"$(nproc)"
         working-directory: sc2/web
+      - run: make -j"$(nproc)" && mv dist ../../../sc2/web/dist/hd
+        working-directory: megamod/engine/web
       - uses: actions/upload-pages-artifact@v5
         with:
           path: sc2/web/dist

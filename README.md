@@ -4,6 +4,10 @@ The Ur-Quan Masters, the open source version of Star Control II, running in your
 
 ## [▶ Play now](https://derchambers.com/stardude/)
 
+## [▶ Play in HD](https://derchambers.com/stardude/hd/)
+
+The HD version is [MegaMod](https://github.com/JHGuitarFreak/UQM-MegaMod), with redrawn graphics (230 MB more to load, once) and many extras. Its source is on the [megamod branch](https://github.com/d-chambers/stardude/tree/megamod), and its saved games are separate.
+
 Nothing to install. The first load is about 14 MB; voices and 3DO music are an optional 134 MB more. You need a keyboard and a current desktop browser; it is tested in Chromium and Firefox.
 
 ## Controls
