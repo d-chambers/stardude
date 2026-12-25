@@ -906,6 +906,14 @@ DoAdvancedAutoPilot (void)
 
 }
 
+// Has the type of an ElementProcessFunc. A cast will not do: WebAssembly stops
+// at a call through a pointer of another type.
+static void
+hyper_transition_preprocess (ELEMENT *ElementPtr)
+{
+	hyper_transition (ElementPtr);
+}
+
 BOOLEAN
 hyper_transition (ELEMENT *ElementPtr)
 {
@@ -925,7 +933,7 @@ hyper_transition (ELEMENT *ElementPtr)
 		else
 		{
 			ElementPtr->preprocess_func =
-					(void(*)(struct element *ElementPtr))hyper_transition;
+					hyper_transition_preprocess;
 			ElementPtr->postprocess_func = NULL;
 			ElementPtr->state_flags |= NONSOLID;
 			ElementPtr->next.image.frame =

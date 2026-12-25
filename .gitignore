@@ -325,3 +325,7 @@ CPackSourceConfig.cmake
 cmake-build-debug
 cmake-build-release
 .cmake
+# The browser build
+/web/build/
+/web/dist/
+!/web/config_unix.h

@@ -1,0 +1,22 @@
+Some of the assets used in the making of the HD graphics for the MegaMod are pulled from the internet and modified.
+This is the list of the those assets along with their authors, licenses (when applicable), and the websites in which I obtained them
+
+Use Case                            - Author         - License          -> Website
+
+Androsynth Blazer fireball          - Viktor Zahn    - CC BY 4.0        -> https://opengameart.org/content/spell-animation-spritesheets
+ENERGY SCAN tesla tower             - Ashley Aslett  - CC BY 4.0        -> https://sketchfab.com/3d-models/red-alert-tesla-coil-4bd324a642184dbe8741acd34c8854d2
+CONVERSE microphone                 - oksmith        - Public Domain    -> https://openclipart.org/detail/313772/music-microphone-logo
+COMBAT/CYBORG pilot wings           - Lazar Nikolic  - CC BY 3.0        -> https://thenounproject.com/term/pilot-wings/557165/
+FIGHT! "pow"                        - Viscious-Speed - Public Domain    -> https://openclipart.org/detail/122959/pow
+READING eye balls                   - OgreofWart     - CC0              -> https://opengameart.org/content/eyballs
+Mmrnmhrm torpedoes                  - Juhele         - Public Domain    -> https://openclipart.org/detail/312920/artillery-projectile-grenade
+Yehat main weapon projectiles       - Cethiel        - Public Domain    -> https://opengameart.org/content/fireball-effect
+Game controller buttons             - Xelu           - CC0              -> https://thoseawesomeguys.com/prompts/
+Various "ball shading" texture      - bravebug       - Public Domain    -> https://openclipart.org/detail/161287/metal-sphere
+Setup Menu and Solar System nebulae - wwwtyro        - Public Domain    -> https://serosis.net/forks/space2d/
+Lander Shield lightning bolt        - GDJ            - Public Domain    -> https://openclipart.org/detail/280505/stylized-lightning-bolt
+Lander Shield flame                 - valessiobrito  - Public Domain    -> https://openclipart.org/detail/876/fire-june-holidays
+Lander Shield "shield shape"        - rhysfaber      - Public Domain    -> https://openclipart.org/detail/2550/basic-shield
+
+The browser build replaces the images whose entries had a custom, unknown or no licence with its own, under CC BY-NC-SA 2.5
+like the rest: see web/tools/draw_art.py. Their entries are left out here.

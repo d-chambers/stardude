@@ -32,6 +32,14 @@
 #include "igfxres.h"
 #include "nameref.h"
 
+// Has the type of an ElementProcessFunc. A cast will not do: WebAssembly stops
+// at a call through a pointer of another type.
+static void
+planet_postprocess (ELEMENT *ElementPtr)
+{
+	CalculateGravity (ElementPtr);
+}
+
 void
 spawn_planet (void)
 {
@@ -71,7 +79,7 @@ spawn_planet (void)
 					PlanetElementPtr->current.image.farray[0];
 			PlanetElementPtr->collision_func = collision;
 			PlanetElementPtr->postprocess_func =
-					(void (*) (struct element *ElementPtr))CalculateGravity;
+					planet_postprocess;
 			ZeroVelocityComponents (&PlanetElementPtr->velocity);
 			do
 			{

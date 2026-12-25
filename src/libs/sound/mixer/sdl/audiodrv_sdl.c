@@ -25,6 +25,27 @@
 
 static SDL_AudioDeviceID dev;
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+
+/* SDL2 asks for the sample rate in the calling thread, but only the page's
+ * own thread has an audio context. Leave the answer where SDL2 looks. */
+static void
+prepareWebAudio (void)
+{
+	int rate = MAIN_THREAD_EM_ASM_INT ({
+		var context = new (window.AudioContext || window.webkitAudioContext) ();
+		var rate = context.sampleRate;
+		context.close ();
+		return rate;
+	});
+	EM_ASM ({
+		if (typeof window === 'undefined')
+			Module['SDL2'] = { audioContext: { sampleRate: $0 } };
+	}, rate);
+}
+#endif
+
 static const audio_Driver mixSDL_Driver =
 {
 	mixSDL_Uninit,
@@ -184,6 +205,10 @@ mixSDL_Init (audio_Driver *driver, sint32 flags)
 	desired.format = AUDIO_S16SYS;
 	desired.channels = 2;
 	desired.callback = audioCallback;
+#ifdef __EMSCRIPTEN__
+	prepareWebAudio ();
+	desired.samples = 2048; // 4096 is a noticeable delay in a browser
+#endif
 	
 	log_add (log_Info, "Opening SDL audio device.");
 	dev = SDL_OpenAudioDevice (NULL, 0, &desired, &obtained,
