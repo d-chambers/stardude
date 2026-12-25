@@ -30,7 +30,7 @@
     <button id="start" disabled>Play</button>
   </div>
 </main>
-<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://sc2.sourceforge.net/">the UQM project</a>.</footer>
+<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://sc2.sourceforge.net/">the UQM project</a>, <a href="https://github.com/d-chambers/stardude">source</a>.</footer>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -99,6 +99,28 @@ const onlyCopy = () => new Promise((resolve) => {
   });
 });
 
+/** Threads need a page with certain headers. If the server does not send them, sw.js adds them, from the next load on. */
+async function isolated() {
+  try {
+    if (self.crossOriginIsolated) {
+      sessionStorage.removeItem('reloaded');
+      return true;
+    }
+    if (!self.isSecureContext && location.protocol === 'http:') {
+      location.protocol = 'https:';
+      return new Promise(() => {});
+    }
+    if (sessionStorage.reloaded) return false;
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    sessionStorage.reloaded = 'true';
+    location.reload();
+    return new Promise(() => {});
+  } catch {
+    return Boolean(self.crossOriginIsolated);
+  }
+}
+
 var Module = {
   canvas,
   arguments: ['--renderer', 'software', '--res', '640x480', '--contentdir', '/content', ...query.getAll('arg')],
@@ -132,7 +154,7 @@ var Module = {
 };
 
 (async () => {
-  if (!self.crossOriginIsolated) return fail('This page needs its server to send the headers Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.');
+  if (!await isolated()) return fail('This browser does not let the game use threads here. Try a current browser, over HTTPS and not in a private window.');
   try {
     Module.base = await download('base.uqm', (part) => { $('bar').value = part; });
   } catch (error) {

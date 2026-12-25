@@ -1,0 +1,31 @@
+# Builds the browser version and publishes it on GitHub Pages.
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: 7.0.5
+      - run: make -j"$(nproc)"
+        working-directory: sc2/web
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: sc2/web/dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

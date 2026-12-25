@@ -15,7 +15,7 @@ LDFLAGS := -O2 -pthread $(PORTS) -lidbfs.js -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SI
 	-sSTACK_SIZE=1048576 -sDEFAULT_PTHREAD_STACK_SIZE=1048576 -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM \
 	-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -sEXIT_RUNTIME=1 $(EXTRA_LINK)
 
-all: $(DIST)/uqm.js $(DIST)/index.html packs
+all: $(DIST)/uqm.js $(DIST)/index.html $(DIST)/sw.js packs
 
 $(OUT)/%.o: $(SRC)/%.c Makefile
 	@mkdir -p $(@D)
@@ -27,7 +27,7 @@ $(DIST)/uqm.js: $(OBJECTS) Makefile
 	@echo "LINK $@"
 	@emcc $(LDFLAGS) $(OBJECTS) -o $@
 
-$(DIST)/index.html: site/index.html
+$(DIST)/index.html $(DIST)/sw.js: $(DIST)/%: site/%
 	@mkdir -p $(DIST)
 	cp $< $@
 

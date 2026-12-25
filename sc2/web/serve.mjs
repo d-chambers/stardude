@@ -1,4 +1,5 @@
 // Serves dist/ with the headers that WebAssembly threads need: node serve.mjs [port] [folder]
+// PLAIN=1 leaves them out, as GitHub Pages does.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import http from 'node:http';
@@ -16,8 +17,7 @@ http.createServer(async (request, response) => {
       'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream',
       'Content-Length': size,
       'Cache-Control': 'no-cache',
-      'Cross-Origin-Opener-Policy': 'same-origin',
-      'Cross-Origin-Embedder-Policy': 'require-corp',
+      ...(process.env.PLAIN ? {} : { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' }),
     });
     createReadStream(file).pipe(response);
   } catch {
