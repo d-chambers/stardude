@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ur-Quan Masters</title>
+<style>
+  html, body { height: 100%; margin: 0; background: #000; color: #cfd6e6; font: 16px/1.5 system-ui, sans-serif; }
+  body { display: grid; grid-template-rows: 1fr auto; }
+  main { position: relative; min-height: 0; display: grid; place-items: center; }
+  canvas { display: block; outline: 0; image-rendering: pixelated; }
+  #cover { position: absolute; inset: 0; display: grid; place-content: center; gap: 16px; justify-items: center; text-align: center; background: #05060c; padding: 24px; }
+  #cover[hidden] { display: none; }
+  h1 { margin: 0; font-size: 34px; font-weight: 600; color: #fff; }
+  p { margin: 0; max-width: 60ch; }
+  button { font: inherit; font-weight: 600; padding: 10px 28px; border: 0; border-radius: 6px; background: #3d6fe0; color: #fff; cursor: pointer; }
+  button:disabled { background: #2a3247; color: #93a0bd; cursor: default; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  progress { width: min(360px, 80vw); }
+  footer { padding: 6px 12px; font-size: 13px; color: #8a94ab; text-align: center; }
+  a { color: #9db8ff; }
+</style>
+<body>
+<main>
+  <canvas id="canvas" width="640" height="480" tabindex="0" aria-label="The Ur-Quan Masters game screen"></canvas>
+  <div id="cover">
+    <h1>The Ur-Quan Masters</h1>
+    <progress id="bar" max="1" value="0"></progress>
+    <p id="status" role="status">Loading…</p>
+    <label><input type="checkbox" id="voices"> Voices and 3DO music (134 MB more to load)</label>
+    <button id="start" disabled>Play</button>
+  </div>
+</main>
+<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. Saves stay in this browser. Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://sc2.sourceforge.net/">the UQM project</a>.</footer>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const canvas = $('canvas');
+const query = new URLSearchParams(location.search);
+const log = []; // What the game printed, for tests and bug reports.
+
+function fail(text) {
+  $('cover').hidden = false;
+  $('bar').hidden = true;
+  $('start').hidden = true;
+  $('voices').parentElement.hidden = true;
+  $('status').textContent = text;
+}
+
+/** The largest 4:3 picture that fits. The game sets the canvas's own size; only its style is changed here. */
+function fit() {
+  const box = canvas.parentElement.getBoundingClientRect(), k = Math.min(box.width / 4, box.height / 3);
+  canvas.style.setProperty('width', `${Math.floor(k * 4)}px`, 'important');
+  canvas.style.setProperty('height', `${Math.floor(k * 3)}px`, 'important');
+}
+addEventListener('resize', fit);
+fit();
+
+async function download(url, progress) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  const total = +response.headers.get('Content-Length') || 0, parts = [];
+  let size = 0;
+  for (const reader = response.body.getReader(); ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.length;
+    progress(total ? size / total : 0);
+  }
+  const whole = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) { whole.set(part, at); at += part.length; }
+  return whole;
+}
+
+// The game runs in a worker, too late to stop the browser from scrolling or leaving the page on a key.
+addEventListener('keydown', (event) => {
+  if ($('cover').hidden && !event.metaKey && !['F5', 'F11', 'F12'].includes(event.key)) event.preventDefault();
+}, { capture: true });
+
+var Module = {
+  canvas,
+  arguments: ['--renderer', 'software', '--res', '640x480', '--contentdir', '/content', ...query.getAll('arg')],
+  print: (text) => log.push(text),
+  printErr: (text) => { log.push(text); if (query.has('log')) console.log(text); },
+  onAbort: (why) => fail(`The game stopped: ${why}`),
+  onExit: () => fail('You have left the game. Reload the page to play again.'),
+  preRun: [() => {
+    const { FS, IDBFS } = Module;
+    FS.mkdirTree('/content/packages');
+    FS.writeFile('/content/version', 'web\n');
+    FS.writeFile('/content/packages/base.uqm', Module.base, { canOwn: true });
+    delete Module.base;
+    if (Module.voices) {
+      FS.mkdir('/content/addons');
+      FS.writeFile('/content/addons/voices.uqm', Module.voices, { canOwn: true });
+      delete Module.voices;
+    }
+    FS.mkdir('/uqm');
+    FS.mount(IDBFS, { autoPersist: true }, '/uqm');
+    Module.addRunDependency('saves');
+    FS.syncfs(true, (error) => {
+      if (error) console.warn('Saved games could not be read', error);
+      Module.removeRunDependency('saves');
+    });
+  }],
+  onRuntimeInitialized: () => { $('cover').hidden = true; canvas.focus(); },
+};
+
+(async () => {
+  if (!self.crossOriginIsolated) return fail('This page needs its server to send the headers Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp.');
+  try {
+    Module.base = await download('base.uqm', (part) => { $('bar').value = part; });
+  } catch (error) {
+    return fail(`The game's files did not load (${error.message}). Reload to try again.`);
+  }
+  $('status').textContent = 'Ready';
+  $('start').disabled = false;
+  $('voices').checked = localStorage.voices === 'true';
+  $('start').focus();
+  // Browsers allow sound only after a click or key.
+  $('start').addEventListener('click', async () => {
+    $('start').disabled = $('voices').disabled = true;
+    localStorage.voices = $('voices').checked;
+    if ($('voices').checked) {
+      Module.arguments.push('--addon', '3domusic');
+      $('status').textContent = 'Loading voices…';
+      try {
+        Module.voices = await download('voices.uqm', (part) => { $('bar').value = part; });
+      } catch (error) {
+        return fail(`The voices did not load (${error.message}). Reload to try again.`);
+      }
+    }
+    $('status').textContent = 'Starting…';
+    const script = document.createElement('script');
+    script.src = 'uqm.js';
+    script.onerror = () => fail('The game did not load. Reload to try again.');
+    document.body.append(script);
+  }, { once: true });
+})();
+</script>
