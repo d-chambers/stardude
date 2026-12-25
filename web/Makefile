@@ -33,7 +33,11 @@ $(DIST)/index.html $(DIST)/sw.js: $(DIST)/%: site/%
 	cp $< $@
 
 # The game reads its content straight out of zip files, already compressed images among them.
-packs: $(DIST)/base.uqm $(DIST)/hd.uqm $(DIST)/voices.uqm
+PACKS := base hd voices
+packs: $(DIST)/packs.json
+# From the names and checksums of the files in each, as the zip files themselves differ from build to build
+$(DIST)/packs.json: $(PACKS:%=$(DIST)/%.uqm)
+	for p in $(PACKS); do echo "\"$$p\": \"$$(unzip -v $(DIST)/$$p.uqm | awk '$$7 ~ /^[0-9a-f]{8}$$/ {print $$7, $$8, $$9}' | LC_ALL=C sort | sha256sum | cut -c1-16)\""; done | paste -sd, | sed 's/.*/{&}/' > $@
 BASE := base menu.key uqm.key uqm.rmp gamecontrollerdb.txt
 $(DIST)/base.uqm: $(shell find $(BASE:%=$(CONTENT)/%) -type f | sed 's/ /\\ /g')
 	@mkdir -p $(DIST)

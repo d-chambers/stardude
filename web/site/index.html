@@ -31,13 +31,14 @@
     <button id="start" disabled>Play</button>
   </div>
 </main>
-<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://github.com/JHGuitarFreak/UQM-MegaMod">UQM MegaMod</a>.</footer>
+<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://github.com/JHGuitarFreak/UQM-MegaMod">UQM MegaMod</a>, <a href="https://github.com/d-chambers/stardude/tree/megamod">source</a>. <a href="../">The plain game</a>.</footer>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
 const query = new URLSearchParams(location.search);
 const PACKS = ['hd', 'voices'];
+let versions;
 const log = []; // What the game printed, for tests and bug reports.
 
 function fail(text) {
@@ -57,14 +58,15 @@ function fit() {
 addEventListener('resize', fit);
 fit();
 
-/** Fetches a pack, or takes it from the browser's own store if the server still has the same one: they are too large for the ordinary cache. */
-async function download(url, progress) {
+/** Fetches a pack, or takes it from the browser's own store: they are too large for the ordinary cache. packs.json names the version of each. */
+async function download(name, progress) {
+  versions ??= await (await fetch('packs.json', { cache: 'no-store' })).json();
+  const url = `${name}.uqm?${versions[name]}`;
   const store = await self.caches?.open('megamod').catch(() => null);
-  const tag = async () => (await fetch(url, { method: 'HEAD', cache: 'no-store' })).headers.get('ETag');
   const kept = await store?.match(url);
-  if (kept && kept.headers.get('ETag') === await tag().catch(() => kept.headers.get('ETag'))) return new Uint8Array(await kept.arrayBuffer());
+  if (kept) return new Uint8Array(await kept.arrayBuffer());
   const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  if (!response.ok) throw new Error(`${name}: ${response.status}`);
   const total = +response.headers.get('Content-Length') || 0, parts = [];
   let size = 0;
   for (const reader = response.body.getReader(); ;) {
@@ -77,9 +79,8 @@ async function download(url, progress) {
   const whole = new Uint8Array(size);
   let at = 0;
   for (const part of parts) { whole.set(part, at); at += part.length; }
-  const etag = response.headers.get('ETag');
   // Not awaited: the game can start meanwhile. A full disk only means loading it again next time.
-  if (etag) store?.put(url, new Response(whole.slice(), { headers: { ETag: etag } })).catch((error) => console.warn(`${url} is not kept`, error));
+  store?.delete(`${name}.uqm`, { ignoreSearch: true }).then(() => store.put(url, new Response(whole.slice()))).catch((error) => console.warn(`${name} is not kept`, error));
   return whole;
 }
 
@@ -184,7 +185,7 @@ var Module = {
 (async () => {
   if (!await isolated()) return fail('This browser does not let the game use threads here. Try a current browser, over HTTPS and not in a private window.');
   try {
-    Module.base = await download('base.uqm', (part) => { $('bar').value = part; });
+    Module.base = await download('base', (part) => { $('bar').value = part; });
   } catch (error) {
     return fail(`The game's files did not load (${error.message}). Reload to try again.`);
   }
@@ -202,7 +203,7 @@ var Module = {
       const title = { hd: 'HD graphics', voices: 'voices' }[name];
       $('status').textContent = `Loading ${title}…`;
       try {
-        Module[name] = await download(`${name}.uqm`, (part) => { $('bar').value = part; });
+        Module[name] = await download(name, (part) => { $('bar').value = part; });
       } catch (error) {
         return fail(`The ${title} did not load (${error.message}). Reload to try again.`);
       }
