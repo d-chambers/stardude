@@ -99,26 +99,28 @@ const onlyCopy = () => new Promise((resolve) => {
   });
 });
 
-/** Threads need a page with certain headers. If the server does not send them, sw.js adds them, from the next load on. */
+/**
+ * Threads need a page with certain headers. If the server does not send them, sw.js adds them, from the next load on.
+ * The address says that this is that load; sessionStorage would not do, as Chromium keeps an old value there when the headers change.
+ */
 async function isolated() {
-  try {
-    if (self.crossOriginIsolated) {
-      sessionStorage.removeItem('reloaded');
-      return true;
+  const address = new URL(location.href), again = address.searchParams.has('again');
+  address.searchParams.delete('again');
+  if (again) history.replaceState(null, '', address);
+  if (self.crossOriginIsolated || again) return self.crossOriginIsolated;
+  if (self.isSecureContext) {
+    try {
+      await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+    } catch {
+      return false;
     }
-    if (!self.isSecureContext && location.protocol === 'http:') {
-      location.protocol = 'https:';
-      return new Promise(() => {});
-    }
-    if (sessionStorage.reloaded) return false;
-    await navigator.serviceWorker.register('sw.js');
-    await navigator.serviceWorker.ready;
-    sessionStorage.reloaded = 'true';
-    location.reload();
-    return new Promise(() => {});
-  } catch {
-    return Boolean(self.crossOriginIsolated);
+    address.searchParams.set('again', '');
+  } else {
+    address.protocol = 'https:';
   }
+  location.replace(address);
+  return new Promise(() => {});
 }
 
 var Module = {
