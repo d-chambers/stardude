@@ -142,6 +142,14 @@ var Module = {
       delete Module.voices;
     }
     FS.mkdir('/uqm');
+    // IDBFS would store a file that the game is still writing, over its last whole version, and may then miss the end. So such
+    // a file is passed over; closing it starts the storing again.
+    const load = IDBFS.loadLocalEntry;
+    IDBFS.loadLocalEntry = (path, callback) => {
+      const { node } = FS.lookupPath(path), O_ACCMODE = 3;
+      if (FS.streams.some((stream) => stream?.node === node && stream.flags & O_ACCMODE)) return callback(new Error(`${path} is being written`));
+      load(path, callback);
+    };
     FS.mount(IDBFS, { autoPersist: true }, '/uqm');
     Module.addRunDependency('saves');
     FS.syncfs(true, (error) => {

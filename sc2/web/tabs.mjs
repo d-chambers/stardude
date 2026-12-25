@@ -1,4 +1,4 @@
-// The page around the game: a second tab is refused, blocked storage does not stop the game, and nor does a server without the thread headers. node tabs.mjs
+// The page around the game: a second tab is refused, blocked storage does not stop the game, nor does a server without the thread headers, and files are stored whole. node tabs.mjs
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -27,5 +27,26 @@ try {
   assert.equal(page.url(), `${plainUrl}?log=`);
   await cdp.send('Page.reload', { ignoreCache: true }); // A hard reload goes past the service worker.
   await wait(1); await ready();
+  await page.locator('#start').click(); await started(page);
+  // While a file is being written its last whole version stays stored, and then the new one is, even if the clock has not moved on.
+  const stored = await page.evaluate(async () => {
+    const { FS } = Module, wait = () => new Promise((r) => setTimeout(r, 1000)), clock = Date.now;
+    const result = (request) => new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await result(indexedDB.open('/uqm'));
+    const size = async () => { await wait(); return (await result(db.transaction('FILE_DATA').objectStore('FILE_DATA').get('/uqm/test'))).contents.length; };
+    FS.writeFile('/uqm/test', new Uint8Array(100));
+    const sizes = [await size()], now = clock();
+    Date.now = () => now;
+    const file = FS.open('/uqm/test', 'w');
+    FS.write(file, new Uint8Array(10), 0, 10);
+    FS.writeFile('/uqm/other', 'This starts the storing');
+    sizes.push(await size());
+    FS.write(file, new Uint8Array(10), 0, 10);
+    FS.close(file);
+    sizes.push(await size());
+    Date.now = clock;
+    return sizes;
+  });
+  assert.deepEqual(stored, [100, 100, 20]);
   console.log('ok');
 } finally { await browser.close(); server.kill(); plain.kill(); }
