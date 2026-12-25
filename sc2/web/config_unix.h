@@ -1,4 +1,5 @@
-/* Browser configuration. The Makefile copies this to src/config_unix.h, which the game's own build would generate. */
+/* Browser configuration. The Makefile includes this first, so that a src/config_unix.h
+ * left by the game's own build, which has the same guard, changes nothing. */
 #ifndef CONFIG_UNIX_H_
 #define CONFIG_UNIX_H_
 

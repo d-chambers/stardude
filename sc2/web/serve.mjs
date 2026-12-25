@@ -1,10 +1,10 @@
-// Serves dist/ with the headers that WebAssembly threads need: node serve.mjs [port]
+// Serves dist/ with the headers that WebAssembly threads need: node serve.mjs [port] [folder]
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 
-const ROOT = path.join(import.meta.dirname, 'dist');
+const ROOT = path.resolve(process.argv[3] ?? path.join(import.meta.dirname, 'dist'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm' };
 
 http.createServer(async (request, response) => {

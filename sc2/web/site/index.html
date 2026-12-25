@@ -30,7 +30,7 @@
     <button id="start" disabled>Play</button>
   </div>
 </main>
-<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. Saves stay in this browser. Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://sc2.sourceforge.net/">the UQM project</a>.</footer>
+<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://sc2.sourceforge.net/">the UQM project</a>.</footer>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -75,8 +75,29 @@ async function download(url, progress) {
 
 // The game runs in a worker, too late to stop the browser from scrolling or leaving the page on a key.
 addEventListener('keydown', (event) => {
-  if ($('cover').hidden && !event.metaKey && !['F5', 'F11', 'F12'].includes(event.key)) event.preventDefault();
+  // Letters must go on to become a keypress, or the game gets no typed text.
+  const typed = event.key.length === 1 && !event.ctrlKey && !event.altKey;
+  if ($('cover').hidden && !typed && !event.metaKey && !['F5', 'F11', 'F12'].includes(event.key)) event.preventDefault();
 }, { capture: true });
+addEventListener('keypress', (event) => { if ($('cover').hidden) event.preventDefault(); }, { capture: true });
+
+/** Browsers can refuse to store anything. */
+function remembered(value) {
+  try {
+    if (value !== undefined) localStorage.voices = value;
+    return localStorage.voices === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Two copies would overwrite each other's saved games. Resolves to false if another has the lock, which lasts as long as its page. */
+const onlyCopy = () => new Promise((resolve) => {
+  navigator.locks.request('uqm-saves', { ifAvailable: true }, (lock) => {
+    resolve(Boolean(lock));
+    return lock && new Promise(() => {});
+  });
+});
 
 var Module = {
   canvas,
@@ -100,7 +121,10 @@ var Module = {
     FS.mount(IDBFS, { autoPersist: true }, '/uqm');
     Module.addRunDependency('saves');
     FS.syncfs(true, (error) => {
-      if (error) console.warn('Saved games could not be read', error);
+      if (error) {
+        console.warn('Saved games could not be read', error);
+        $('saves').textContent = 'This browser does not allow saved games to be kept.';
+      }
       Module.removeRunDependency('saves');
     });
   }],
@@ -116,12 +140,13 @@ var Module = {
   }
   $('status').textContent = 'Ready';
   $('start').disabled = false;
-  $('voices').checked = localStorage.voices === 'true';
+  $('voices').checked = remembered();
   $('start').focus();
   // Browsers allow sound only after a click or key.
   $('start').addEventListener('click', async () => {
     $('start').disabled = $('voices').disabled = true;
-    localStorage.voices = $('voices').checked;
+    if (!await onlyCopy()) return fail('The game is already open in another tab. Close it there, then reload this page.');
+    remembered($('voices').checked);
     if ($('voices').checked) {
       Module.arguments.push('--addon', '3domusic');
       $('status').textContent = 'Loading voices…';

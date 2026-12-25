@@ -7,6 +7,7 @@ sc2/obj
 sc2/uqm-debug
 sc2/uqm-wrapper
 sc2/uqm
+!sc2/web/config_unix.h
 sc2/web/build/
 sc2/web/dist/
 sc2/web/node_modules/

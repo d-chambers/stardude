@@ -6,7 +6,7 @@ const require = createRequire(process.env.PLAYWRIGHT ?? import.meta.url);
 const { chromium } = require('playwright');
 const [out, ...steps] = process.argv.slice(2), wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 mkdirSync(out, { recursive: true });
-const server = spawn('node', [`${import.meta.dirname}/serve.mjs`, '0']);
+const server = spawn('node', [`${import.meta.dirname}/serve.mjs`, '0', ...(process.env.DIST ? [process.env.DIST] : [])]);
 const url = await new Promise((r) => server.stdout.once('data', (d) => r(String(d).trim())));
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 1000, height: 780 } }), trouble = [];

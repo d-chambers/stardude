@@ -20,7 +20,9 @@ node serve.mjs                  # http://localhost:8090
 - `tools/sources.py` asks the game's Makeinfo files which C files to compile, so new files are found by themselves.
 - Changes to the game itself, all in `../src`: two callbacks that were cast to another function type (`uqm/misc.c`, `uqm/hyper.c`), an include that was only made with network play (`uqm.c`), and the start of sound (`libs/sound/mixer/sdl/audiodrv_sdl.c`).
 
-`./check.sh` plays the built game in four test browsers and leaves screenshots in `build/shots`; look at them, it does not judge them.
+`./check.sh` plays the built game in several test browsers at once and leaves screenshots in `build/shots`; look at them, it does not judge them. Only `tabs.mjs`, for the page around the game, says `ok` or fails by itself.
+
+Only one tab can play at a time, since two would overwrite each other's saved games.
 
 ## Licence
 
