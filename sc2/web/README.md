@@ -1,6 +1,6 @@
 # The Ur-Quan Masters in a browser
 
-Play it at <https://derchambers.com/stardude/>. Every push to `main` builds and publishes it, see `.github/workflows/pages.yml`.
+This plain game is no longer published. <https://derchambers.com/stardude/> now has [MegaMod](https://github.com/d-chambers/stardude/tree/megamod/web), which carries its saves over.
 
 The original C game compiled to WebAssembly with Emscripten, not rewritten. Network play is left out.
 

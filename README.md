@@ -4,11 +4,9 @@ The Ur-Quan Masters, the open source version of Star Control II, running in your
 
 ## [▶ Play now](https://derchambers.com/stardude/)
 
-## [▶ Play in HD](https://derchambers.com/stardude/hd/)
+This is [MegaMod](https://github.com/JHGuitarFreak/UQM-MegaMod), a version of the game with optional HD graphics and many extras. For the game as it was, leave **HD graphics** off and choose the Original difficulty.
 
-The HD version is [MegaMod](https://github.com/JHGuitarFreak/UQM-MegaMod), with redrawn graphics (230 MB more to load, once) and many extras. Its source is on the [megamod branch](https://github.com/d-chambers/stardude/tree/megamod), and its saved games are separate.
-
-Nothing to install. The first load is about 14 MB; voices and 3DO music are an optional 134 MB more. You need a keyboard and a current desktop browser; it is tested in Chromium and Firefox.
+Nothing to install. The first load is about 29 MB. HD graphics are an optional 240 MB more, and voices 144 MB; each loads once. You need a keyboard and a current desktop browser; it is tested in Chromium and Firefox.
 
 ## Controls
 
@@ -25,11 +23,11 @@ On a planet, right Shift or Escape brings the lander back to the ship. The [manu
 
 ## Saved games
 
-Save from the Game menu while flying. Load from the title screen, also after closing the browser. Saves stay in that browser on that device, and clearing its site data deletes them. Only one tab can play at a time.
+Save from the Game menu while flying. Load from the title screen, also after closing the browser. Saves stay in that browser on that device, and clearing its site data deletes them. Only one tab can play at a time. Saves from the plain game that used to be at this address are copied over the first time you play.
 
 ## Building
 
-The original C code is compiled to WebAssembly with Emscripten. See [sc2/web/README.md](sc2/web/README.md) to build and run it yourself. Every push to `main` publishes the site.
+The C code is compiled to WebAssembly with Emscripten. The published game is on the [megamod branch](https://github.com/d-chambers/stardude/tree/megamod); its [web/README.md](https://github.com/d-chambers/stardude/blob/megamod/web/README.md) explains how to build and run it. This branch holds the plain game, which can still be built from [sc2/web](sc2/web/README.md) but is no longer published. Every push to `main` publishes the site.
 
 ## Credits and licence
 
