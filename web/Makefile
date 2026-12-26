@@ -16,7 +16,7 @@ LDFLAGS := -O2 -pthread $(PORTS) -lidbfs.js -sPROXY_TO_PTHREAD -sPTHREAD_POOL_SI
 	-sSTACK_SIZE=1048576 -sDEFAULT_PTHREAD_STACK_SIZE=1048576 -sENVIRONMENT=web,worker -sFORCE_FILESYSTEM \
 	-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,addRunDependency,removeRunDependency -sEXIT_RUNTIME=1 $(EXTRA_LINK)
 
-all: $(DIST)/uqm.js $(DIST)/index.html $(DIST)/sw.js packs
+all: $(DIST)/uqm.js $(DIST)/index.html $(DIST)/sw.js $(DIST)/hd/index.html packs
 
 $(OUT)/%.o: $(SRC)/%.c Makefile
 	@mkdir -p $(@D)
@@ -28,16 +28,16 @@ $(DIST)/uqm.js: $(OBJECTS) Makefile
 	@echo "LINK $@"
 	@emcc $(LDFLAGS) $(OBJECTS) -o $@
 
-$(DIST)/index.html $(DIST)/sw.js: $(DIST)/%: site/%
-	@mkdir -p $(DIST)
+$(DIST)/index.html $(DIST)/sw.js $(DIST)/hd/index.html: $(DIST)/%: site/%
+	@mkdir -p $(@D)
 	cp $< $@
 
 # The game reads its content straight out of zip files, already compressed images among them.
 PACKS := base hd voices
 packs: $(DIST)/packs.json
 # From the names and checksums of the files in each, as the zip files themselves differ from build to build
-$(DIST)/packs.json: $(PACKS:%=$(DIST)/%.uqm)
-	for p in $(PACKS); do echo "\"$$p\": \"$$(unzip -v $(DIST)/$$p.uqm | awk '$$7 ~ /^[0-9a-f]{8}$$/ {print $$7, $$8, $$9}' | LC_ALL=C sort | sha256sum | cut -c1-16)\""; done | paste -sd, | sed 's/.*/{&}/' > $@
+$(DIST)/packs.json: $(PACKS:%=$(DIST)/%.uqm) $(DIST)/uqm.js
+	(echo "\"engine\": \"$$(cat $(DIST)/uqm.js $(DIST)/uqm.wasm | sha256sum | cut -c1-16)\""; for p in $(PACKS); do echo "\"$$p\": \"$$(unzip -v $(DIST)/$$p.uqm | awk '$$7 ~ /^[0-9a-f]{8}$$/ {print $$7, $$8, $$9}' | LC_ALL=C sort | sha256sum | cut -c1-16)\""; done) | paste -sd, | sed 's/.*/{&}/' > $@
 BASE := base menu.key uqm.key uqm.rmp gamecontrollerdb.txt
 $(DIST)/base.uqm: $(shell find $(BASE:%=$(CONTENT)/%) -type f | sed 's/ /\\ /g')
 	@mkdir -p $(DIST)

@@ -1,6 +1,6 @@
 # The Ur-Quan Masters MegaMod in a browser
 
-Play it at <https://derchambers.com/stardude/hd/>. The Pages workflow on this repository's `main` branch builds and publishes it. A push to `main` starts that; after a push to this branch, start it by hand with `gh workflow run pages.yml`.
+Play it at <https://derchambers.com/stardude/>. The Pages workflow on this repository's `main` branch builds and publishes it. A push to `main` starts that; after a push to this branch, start it by hand with `gh workflow run pages.yml`.
 
 MegaMod 0.8.5 compiled to WebAssembly with Emscripten, with HD graphics and voices as options. Network play is left out.
 
@@ -16,7 +16,7 @@ node serve.mjs    # http://localhost:8090
 
 Code and content must have the same version, or menus show the wrong words.
 
-`dist/` holds everything a web server needs: about 27 MB for the game, 240 MB for HD and 144 MB for voices. The browser keeps the packs, so they load once. The page works like that of the plain game's browser build: threads need two headers, which `sw.js` adds where the server cannot, and saves stay in the browser's IndexedDB, under `/megamod`, apart from those of the plain game.
+`dist/` holds everything a web server needs: about 27 MB for the game, 240 MB for HD and 144 MB for voices. The browser keeps the packs, so they load once. The page works like that of the plain game's browser build: threads need two headers, which `sw.js` adds where the server cannot, and saves stay in the browser's IndexedDB, under `/megamod`. The plain game was at the same address before, so its saves are copied over once; `site/hd/` sends visitors on from this game's own former address.
 
 Add `?log` to the address to see the game's messages, and `?arg=--skipintro` and so on to pass the game's own options.
 

@@ -31,13 +31,13 @@
     <button id="start" disabled>Play</button>
   </div>
 </main>
-<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://github.com/JHGuitarFreak/UQM-MegaMod">UQM MegaMod</a>, <a href="https://github.com/d-chambers/stardude/tree/megamod">source</a>. <a href="../">The plain game</a>.</footer>
+<footer>Arrows steer and choose. Enter or right Ctrl: fire, confirm. Right Shift: special. Space: menu, back. F10: quit. <span id="saves">Saves stay in this browser.</span> Code GPL 2, content CC BY-NC-SA 2.5, <a href="https://github.com/JHGuitarFreak/UQM-MegaMod">UQM MegaMod</a>, <a href="https://github.com/d-chambers/stardude">source</a>.</footer>
 <script>
 'use strict';
 const $ = (id) => document.getElementById(id);
 const canvas = $('canvas');
 const query = new URLSearchParams(location.search);
-const PACKS = ['hd', 'voices'];
+const PACKS = ['hd', 'voices'], SLOTS = 50; // Slots for saved games
 let versions;
 const log = []; // What the game printed, for tests and bug reports.
 
@@ -63,8 +63,10 @@ async function download(name, progress) {
   versions ??= await (await fetch('packs.json', { cache: 'no-store' })).json();
   const url = `${name}.uqm?${versions[name]}`;
   const store = await self.caches?.open('megamod').catch(() => null);
-  const kept = await store?.match(url);
-  if (kept) return new Uint8Array(await kept.arrayBuffer());
+  // By name alone, as the page has moved before
+  const kept = ((await store?.keys()) ?? []).filter((key) => new URL(key.url).pathname.endsWith(`/${name}.uqm`));
+  const same = kept.find((key) => key.url.endsWith(url));
+  if (same) return new Uint8Array(await (await store.match(same)).arrayBuffer());
   const response = await fetch(url, { cache: 'no-store' });
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
   const total = +response.headers.get('Content-Length') || 0, parts = [];
@@ -80,7 +82,7 @@ async function download(name, progress) {
   let at = 0;
   for (const part of parts) { whole.set(part, at); at += part.length; }
   // Not awaited: the game can start meanwhile. A full disk only means loading it again next time.
-  store?.delete(`${name}.uqm`, { ignoreSearch: true }).then(() => store.put(url, new Response(whole.slice()))).catch((error) => console.warn(`${name} is not kept`, error));
+  Promise.all(kept.map((key) => store.delete(key))).then(() => store?.put(url, new Response(whole.slice()))).catch((error) => console.warn(`${name} is not kept`, error));
   return whole;
 }
 
@@ -141,7 +143,44 @@ async function isolated() {
   return new Promise(() => {});
 }
 
+/** The saved games of the plain game, which was at this address before: a list of [slot, contents]. */
+const oldSaves = () => new Promise((resolve) => {
+  const request = indexedDB.open('/uqm');
+  request.onupgradeneeded = () => request.transaction.abort(); // It never was here. Do not make it.
+  request.onerror = () => resolve([]);
+  request.onsuccess = () => {
+    const saves = [], db = request.result;
+    const done = () => { db.close(); resolve(saves); };
+    try {
+      const cursor = db.transaction('FILE_DATA').objectStore('FILE_DATA').openCursor();
+      cursor.onerror = done;
+      cursor.onsuccess = () => {
+        if (!cursor.result) return done();
+        const slot = /^\/uqm\/save\/uqmsave\.(\d\d)$/.exec(cursor.result.key)?.[1];
+        if (slot && cursor.result.value.contents?.length) saves.push([slot, cursor.result.value.contents]);
+        cursor.result.continue();
+      };
+    } catch {
+      done();
+    }
+  };
+});
+
+/** Copies them once, each to its own slot or else the next free one. The originals stay. */
+async function copyOldSaves(FS) {
+  const marker = '/megamod/plain-saves-copied';
+  if (FS.analyzePath(marker).exists) return;
+  FS.mkdirTree('/megamod/save');
+  for (const [slot, contents] of await oldSaves()) {
+    const path = (n) => `/megamod/save/uqmsave.${String(n % SLOTS).padStart(2, '0')}`;
+    const free = Array.from({ length: SLOTS }, (_, n) => path(+slot + n)).find((file) => !FS.analyzePath(file).exists);
+    if (free) FS.writeFile(free, contents);
+  }
+  FS.writeFile(marker, '');
+}
+
 var Module = {
+  locateFile: (file) => `${file}?${versions.engine}`,
   canvas,
   arguments: ['--renderer', 'software', '--fullscreen=0', '--contentdir', '/content', ...query.getAll('arg')],
   print: (text) => log.push(text),
@@ -170,11 +209,12 @@ var Module = {
     };
     FS.mount(IDBFS, { autoPersist: true }, '/megamod');
     Module.addRunDependency('saves');
-    FS.syncfs(true, (error) => {
+    FS.syncfs(true, async (error) => {
       if (error) {
         console.warn('Saved games could not be read', error);
         $('saves').textContent = 'This browser does not allow saved games to be kept.';
       }
+      else await copyOldSaves(FS).catch((why) => console.warn('Older saved games could not be copied', why));
       chooseHD(FS);
       Module.removeRunDependency('saves');
     });
@@ -210,7 +250,7 @@ var Module = {
     }
     $('status').textContent = 'Starting…';
     const script = document.createElement('script');
-    script.src = 'uqm.js';
+    script.src = `uqm.js?${versions.engine}`; // Never an older one from the browser's cache
     script.onerror = () => fail('The game did not load. Reload to try again.');
     document.body.append(script);
   }, { once: true });

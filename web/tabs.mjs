@@ -48,5 +48,27 @@ try {
     return sizes;
   });
   assert.deepEqual(stored, [100, 100, 20]);
+  // Saves of the plain game that was at this address are copied once: to their own slot, or a free one if that is taken.
+  const mover = await (await browser.newContext()).newPage();
+  await mover.goto(`${url}hd/?log`); await mover.waitForURL(`${url}?log`); // The former address of this page
+  const put = (name, files) => mover.evaluate(([name, files]) => new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 21);
+    request.onupgradeneeded = () => request.result.createObjectStore('FILE_DATA').createIndex('timestamp', 'timestamp');
+    request.onsuccess = () => {
+      const work = request.result.transaction('FILE_DATA', 'readwrite'), time = new Date();
+      for (const folder of [name, `${name}/save`]) if (folder !== name) work.objectStore('FILE_DATA').put({ timestamp: time, mode: 0o40777 }, folder);
+      for (const [file, byte] of files) work.objectStore('FILE_DATA').put({ timestamp: time, mode: 0o100666, contents: new Uint8Array([byte]) }, `${name}/save/${file}`);
+      work.oncomplete = () => { request.result.close(); resolve(); };
+      work.onerror = reject;
+    };
+  }), [name, files]);
+  await put('/uqm', [['uqmsave.00', 1], ['uqmsave.07', 2]]);
+  await put('/megamod', [['uqmsave.00', 3]]);
+  const saves = () => mover.evaluate(() => Module.FS.readdir('/megamod/save').filter((n) => n[0] !== '.').sort().map((n) => `${n.slice(-2)}:${Module.FS.readFile(`/megamod/save/${n}`)[0]}`).join(' '));
+  await play(mover); await started(mover);
+  assert.equal(await saves(), '00:3 01:1 07:2');
+  await mover.evaluate(() => Module.FS.unlink('/megamod/save/uqmsave.07'));
+  await wait(1); await play(mover); await started(mover);
+  assert.equal(await saves(), '00:3 01:1', 'a deleted save came back');
   console.log('ok');
 } finally { await browser.close(); server.kill(); plain.kill(); }
